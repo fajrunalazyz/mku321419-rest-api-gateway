@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dasbor Observability E-Commerce</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1c2330; --muted: #667085; --line: #e4e7ec;
+    --gateway: #475467; --katalog: #1570ef; --pesanan: #079455; --pembayaran: #dc6803;
+    --bad: #d92d20; --ok: #079455;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: #101828; color: #fff; padding: 16px 24px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 650; }
+  header small { color: #98a2b3; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: #1d2939; font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+  .dot.down { background: var(--bad); }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  h2 { font-size: 15px; margin: 28px 0 12px; font-weight: 650; }
+  h2 span { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .card h3 { margin: 0; font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .card p.sub { margin: 2px 0 12px; color: var(--muted); font-size: 12px; }
+  .row { display: grid; grid-template-columns: 92px 1fr 64px; gap: 10px; align-items: center; margin: 7px 0; }
+  .row label { font-size: 12.5px; color: var(--muted); }
+  .bar { height: 10px; background: #f2f4f7; border-radius: 5px; overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .row b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .legend { display: flex; gap: 12px; font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
+  .trace-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; max-width: 100%; background: #fff; }
+  .meta { color: var(--muted); font-size: 12.5px; }
+  .wf { position: relative; }
+  .wf-row { display: grid; grid-template-columns: 260px 1fr; gap: 12px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+  .wf-row:first-child { border-top: 0; }
+  .wf-name { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wf-name small { color: var(--muted); }
+  .wf-track { position: relative; height: 18px; background: #f9fafb; border-radius: 4px; }
+  .wf-bar { position: absolute; top: 2px; height: 14px; border-radius: 3px; min-width: 3px; }
+  .wf-bar.wide span { left: auto; right: 6px; color: #fff; }
+  .wf-bar span { position: absolute; left: calc(100% + 6px); top: -1px; font-size: 11.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .s2xx { color: var(--ok); } .s4xx { color: #b54708; } .s5xx { color: var(--bad); }
+  @media (max-width: 640px) { .wf-row { grid-template-columns: 1fr; gap: 4px; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Dasbor Observability · E-Commerce API Gateway</h1>
+    <small id="stamp">memuat…</small>
+  </div>
+  <div class="pills" id="pills"></div>
+</header>
+
+<main>
+  <h2>Lima metrik observability <span>diambil dari endpoint /metrics setiap komponen, diperbarui tiap 3 detik</span></h2>
+  <div class="grid" id="metrics"></div>
+
+  <h2>Trace perjalanan request antar service <span>W3C traceparent diteruskan gateway ke setiap service</span></h2>
+  <div class="card">
+    <div class="trace-head">
+      <select id="traceSelect" aria-label="Pilih trace"></select>
+      <span class="meta" id="traceMeta"></span>
+    </div>
+    <div class="wf" id="waterfall"></div>
+    <div class="legend" id="traceLegend"></div>
+  </div>
+
+  <h2>Rincian permintaan per rute <span>http_requests_total berdasarkan method, rute, dan status</span></h2>
+  <div class="card"><table id="routes"></table></div>
+</main>
+
+<script>
+const COLORS = { gateway: '#475467', katalog: '#1570ef', pesanan: '#079455', pembayaran: '#dc6803' };
+const ORDER = ['gateway', 'katalog', 'pesanan', 'pembayaran'];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let selectedTrace = null;
+let userPicked = false;
+
+function bars(rows, fmt = (v) => v) {
+  const max = Math.max(1, ...rows.map((r) => r.parts.reduce((a, p) => a + p.v, 0)));
+  return rows.map((r) => {
+    const total = r.parts.reduce((a, p) => a + p.v, 0);
+    const segs = r.parts.map((p) => `<i style="width:${(p.v / max) * 100}%;background:${p.c}"></i>`).join('');
+    return `<div class="row"><label>${esc(r.label)}</label><div class="bar">${segs}</div><b>${fmt(total)}</b></div>`;
+  }).join('');
+}
+
+function card(name, sub, body, legend = '') {
+  return `<div class="card"><h3>${name}</h3><p class="sub">${sub}</p>${body}${legend}</div>`;
+}
+
+function renderMetrics(data) {
+  const S = Object.fromEntries(data.services.map((s) => [s.service, s]));
+  $('pills').innerHTML = ORDER.map((n) => `<span class="pill"><span class="dot ${S[n].up ? '' : 'down'}"></span>${n}</span>`).join('');
+  $('stamp').textContent = 'Terakhir diperbarui ' + new Date(data.generatedAt).toLocaleTimeString('id-ID');
+
+  const m1 = bars(ORDER.map((n) => ({ label: n, parts: [{ v: S[n].requestsTotal, c: COLORS[n] }] })));
+  const m2 = bars(ORDER.map((n) => ({ label: n, parts: [{ v: S[n].avgLatencyMs, c: COLORS[n] }] })), (v) => v.toFixed(1) + ' ms');
+  const m3 = bars(ORDER.map((n) => ({ label: n, parts: [{ v: S[n].inFlight, c: COLORS[n] }] })));
+  const m4 = bars(ORDER.map((n) => ({ label: n, parts: [{ v: S[n].errors4xx, c: '#f79009' }, { v: S[n].errors5xx, c: '#d92d20' }] })));
+  const m5 = bars(['pesanan', 'pembayaran'].map((n) => ({ label: n, parts: [
+    { v: S[n].jwt.token_missing, c: '#f79009' }, { v: S[n].jwt.token_expired, c: '#d92d20' }, { v: S[n].jwt.token_invalid, c: '#7a271a' }] })));
+
+  $('metrics').innerHTML =
+    card('1 · http_requests_total', 'Jumlah seluruh permintaan HTTP per komponen', m1) +
+    card('2 · http_request_duration_seconds', 'Rata-rata durasi permintaan (histogram sum / count)', m2) +
+    card('3 · http_requests_in_flight', 'Permintaan yang sedang diproses saat ini (gauge)', m3) +
+    card('4 · http_errors_total', 'Respons galat berdasarkan kelas status', m4,
+      '<div class="legend"><span><i style="background:#f79009"></i>4xx</span><span><i style="background:#d92d20"></i>5xx</span></div>') +
+    card('5 · jwt_rejections_total', 'Token JWT yang ditolak, per alasan (service terproteksi)', m5,
+      '<div class="legend"><span><i style="background:#f79009"></i>token_missing</span><span><i style="background:#d92d20"></i>token_expired</span><span><i style="background:#7a271a"></i>token_invalid</span></div>');
+
+  const rows = data.services.flatMap((s) => s.byRoute.map((r) => ({ ...r, service: s.service })))
+    .sort((a, b) => ORDER.indexOf(a.service) - ORDER.indexOf(b.service) || b.count - a.count);
+  $('routes').innerHTML = '<tr><th>Komponen</th><th>Method</th><th>Rute</th><th class="num">Status</th><th class="num">Jumlah</th></tr>' +
+    rows.map((r) => `<tr><td><span style="color:${COLORS[r.service]}">●</span> ${r.service}</td><td>${esc(r.method)}</td><td><code>${esc(r.route)}</code></td>` +
+      `<td class="num s${Math.floor(r.status / 100)}xx">${r.status}</td><td class="num">${r.count}</td></tr>`).join('');
+}
+
+function preferredTrace(list) {
+  // Pilih trace terbaru yang melibatkan paling banyak komponen.
+  const best = Math.max(0, ...list.map((t) => t.services.length));
+  return (list.find((t) => t.services.length === best) || list[0] || {}).traceId;
+}
+
+async function renderTraces() {
+  const { data } = await (await fetch('/dashboard/api/traces')).json();
+  const sel = $('traceSelect');
+  if (!userPicked) selectedTrace = preferredTrace(data) || selectedTrace;
+  sel.innerHTML = data.map((t) =>
+    `<option value="${t.traceId}" ${t.traceId === selectedTrace ? 'selected' : ''}>${esc(t.name)} · ${t.spanCount} span · ${t.durationMs} ms · ${t.traceId.slice(0, 8)}</option>`).join('');
+  if (!selectedTrace) { $('waterfall').innerHTML = '<p class="meta">Belum ada trace. Kirim request melalui gateway.</p>'; return; }
+
+  const t = await (await fetch('/dashboard/api/traces/' + selectedTrace)).json();
+  const start = Math.min(...t.spans.map((s) => s.startMs));
+  const total = Math.max(1, t.durationMs);
+  const depth = {};
+  const byId = Object.fromEntries(t.spans.map((s) => [s.spanId, s]));
+  const d = (s) => (s.parentId && byId[s.parentId] ? 1 + d(byId[s.parentId]) : 0);
+  t.spans.forEach((s) => { depth[s.spanId] = d(s); });
+
+  $('traceMeta').textContent = `trace_id ${t.traceId} · ${t.spanCount} span · total ${t.durationMs} ms`;
+  $('waterfall').innerHTML = t.spans.map((s) => {
+    const left = ((s.startMs - start) / total) * 100;
+    const width = Math.max(0.6, (s.durationMs / total) * 100);
+    const cls = s.status >= 500 ? '#d92d20' : s.status >= 400 ? '#f79009' : COLORS[s.service];
+    return `<div class="wf-row"><div class="wf-name" style="padding-left:${depth[s.spanId] * 16}px"><b style="color:${COLORS[s.service]}">${s.service}</b> <small>${esc(s.name)} → ${s.status}</small></div>` +
+      `<div class="wf-track"><div class="wf-bar ${left + width > 80 ? 'wide' : ''}" style="left:${left}%;width:${Math.min(width, 100 - left)}%;background:${cls}"><span>${s.durationMs} ms</span></div></div></div>`;
+  }).join('');
+  $('traceLegend').innerHTML = ORDER.map((n) => `<span><i style="background:${COLORS[n]}"></i>${n}</span>`).join('') +
+    '<span><i style="background:#f79009"></i>status 4xx</span><span><i style="background:#d92d20"></i>status 5xx</span>';
+}
+
+$('traceSelect').addEventListener('change', (e) => { selectedTrace = e.target.value; userPicked = true; renderTraces(); });
+
+async function tick() {
+  try {
+    renderMetrics(await (await fetch('/dashboard/api/metrics')).json());
+    await renderTraces();
+  } catch (e) { $('stamp').textContent = 'Gagal memuat data: ' + e.message; }
+}
+tick();
+setInterval(tick, 3000);
+</script>
+</body>
+</html>

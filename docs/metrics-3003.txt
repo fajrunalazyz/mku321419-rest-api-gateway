@@ -1,0 +1,56 @@
+# HELP http_requests_total Jumlah permintaan HTTP.
+# TYPE http_requests_total counter
+http_requests_total{service="pembayaran",method="POST",route="/pembayaran",status="201"} 1
+http_requests_total{service="pembayaran",method="PUT",route="/pembayaran/:id/status",status="401"} 1
+http_requests_total{service="pembayaran",method="PUT",route="/pembayaran/:id/status",status="200"} 1
+http_requests_total{service="pembayaran",method="GET",route="/pembayaran/:id",status="401"} 2
+# HELP http_request_duration_seconds Durasi permintaan.
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran",le="0.005"} 0
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran",le="0.01"} 0
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran",le="0.025"} 0
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran",le="0.05"} 0
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran",le="0.1"} 1
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran",le="0.25"} 1
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran",le="0.5"} 1
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran",le="1"} 1
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran",le="2.5"} 1
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran",le="+Inf"} 1
+http_request_duration_seconds_sum{service="pembayaran",route="/pembayaran"} 0.065217
+http_request_duration_seconds_count{service="pembayaran",route="/pembayaran"} 1
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id/status",le="0.005"} 1
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id/status",le="0.01"} 1
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id/status",le="0.025"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id/status",le="0.05"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id/status",le="0.1"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id/status",le="0.25"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id/status",le="0.5"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id/status",le="1"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id/status",le="2.5"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id/status",le="+Inf"} 2
+http_request_duration_seconds_sum{service="pembayaran",route="/pembayaran/:id/status"} 0.022408
+http_request_duration_seconds_count{service="pembayaran",route="/pembayaran/:id/status"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id",le="0.005"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id",le="0.01"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id",le="0.025"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id",le="0.05"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id",le="0.1"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id",le="0.25"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id",le="0.5"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id",le="1"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id",le="2.5"} 2
+http_request_duration_seconds_bucket{service="pembayaran",route="/pembayaran/:id",le="+Inf"} 2
+http_request_duration_seconds_sum{service="pembayaran",route="/pembayaran/:id"} 0.002160
+http_request_duration_seconds_count{service="pembayaran",route="/pembayaran/:id"} 2
+# HELP http_requests_in_flight Permintaan yang sedang diproses.
+# TYPE http_requests_in_flight gauge
+http_requests_in_flight{service="pembayaran"} 0
+# HELP http_errors_total Respons berstatus 4xx/5xx.
+# TYPE http_errors_total counter
+http_errors_total{service="pembayaran",class="4xx"} 3
+http_errors_total{service="pembayaran",class="5xx"} 0
+# HELP jwt_rejections_total Token JWT yang ditolak.
+# TYPE jwt_rejections_total counter
+jwt_rejections_total{service="pembayaran",reason="token_missing"} 0
+jwt_rejections_total{service="pembayaran",reason="token_expired"} 1
+jwt_rejections_total{service="pembayaran",reason="token_invalid"} 2

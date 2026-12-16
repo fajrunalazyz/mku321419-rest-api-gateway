@@ -1,0 +1,213 @@
+openapi: 3.0.3
+info:
+  title: Service Pembayaran
+  version: 1.0.0
+  description: |
+    Mengelola pembayaran atas pesanan. Terproteksi JWT. Memverifikasi pesanan ke Service Pesanan
+    dan menandai pesanan `dibayar` ketika pembayaran berhasil.
+    Pemilik entitas: **Pembayaran**.
+servers:
+  - url: http://localhost:8080
+    description: API Gateway (pintu masuk klien)
+tags:
+  - name: Pembayaran
+security:
+  - bearerAuth: []
+paths:
+  /pembayaran:
+    get:
+      tags: [Pembayaran]
+      summary: Daftar pembayaran milik pengguna
+      operationId: listPembayaran
+      responses:
+        '200':
+          description: Daftar pembayaran.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PembayaranList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Pembayaran]
+      summary: Buat pembayaran untuk sebuah pesanan
+      operationId: createPembayaran
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PembayaranInput' }
+            example: { pesananId: O0001, metode: transfer_bank }
+      responses:
+        '201':
+          description: Pembayaran dibuat dengan status menunggu.
+          headers:
+            Location:
+              schema: { type: string, example: /pembayaran/B0001 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pembayaran' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: Pesanan tidak ditemukan.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Pesanan tidak berstatus menunggu_pembayaran atau sudah memiliki pembayaran.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502': { $ref: '#/components/responses/UpstreamError' }
+        '504': { $ref: '#/components/responses/UpstreamError' }
+  /pembayaran/{id}:
+    parameters:
+      - $ref: '#/components/parameters/PembayaranId'
+    get:
+      tags: [Pembayaran]
+      summary: Detail pembayaran
+      operationId: getPembayaran
+      responses:
+        '200':
+          description: Pembayaran ditemukan.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pembayaran' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Pembayaran]
+      summary: Hapus pembayaran yang belum berhasil
+      operationId: deletePembayaran
+      responses:
+        '204':
+          description: Pembayaran dihapus.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Pembayaran yang berhasil tidak dapat dihapus.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /pembayaran/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/PembayaranId'
+    put:
+      tags: [Pembayaran]
+      summary: Ubah status pembayaran
+      description: |
+        Hanya pembayaran berstatus `menunggu` yang dapat diubah. Status `berhasil` memicu
+        pemanggilan ke Service Pesanan untuk mengubah pesanan menjadi `dibayar`.
+      operationId: updateStatusPembayaran
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/StatusPembayaran' }
+      responses:
+        '200':
+          description: Status diperbarui.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pembayaran' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Pembayaran sudah final (berhasil atau gagal).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502': { $ref: '#/components/responses/UpstreamError' }
+        '504': { $ref: '#/components/responses/UpstreamError' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token HS256 dari `POST /auth/login` di gateway.
+  parameters:
+    PembayaranId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, example: B0001 }
+  schemas:
+    MetodePembayaran:
+      type: string
+      enum: [transfer_bank, ewallet, kartu_kredit]
+    StatusPembayaran:
+      type: string
+      enum: [menunggu, berhasil, gagal]
+    PembayaranInput:
+      type: object
+      required: [pesananId, metode]
+      properties:
+        pesananId: { type: string, example: O0001 }
+        metode: { $ref: '#/components/schemas/MetodePembayaran' }
+    Pembayaran:
+      type: object
+      required: [id, pesananId, userId, metode, jumlah, status, dibuatPada]
+      properties:
+        id: { type: string, example: B0001 }
+        pesananId: { type: string, example: O0001 }
+        userId: { type: string, example: user-budi }
+        metode: { $ref: '#/components/schemas/MetodePembayaran' }
+        jumlah: { type: integer, description: Snapshot total pesanan saat pembayaran dibuat., example: 1085000 }
+        status: { $ref: '#/components/schemas/StatusPembayaran' }
+        dibuatPada: { type: string, format: date-time }
+        diperbaruiPada: { type: string, format: date-time }
+    PembayaranList:
+      type: object
+      required: [data, total]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Pembayaran' }
+        total: { type: integer }
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, example: token_expired }
+        message: { type: string }
+        details:
+          type: array
+          items: { type: string }
+  responses:
+    Unauthorized:
+      description: Token tidak ada, tidak valid, atau kedaluwarsa. Kode galat `token_missing`, `token_invalid`, atau `token_expired`.
+      headers:
+        WWW-Authenticate:
+          schema: { type: string, example: 'Bearer error="token_expired"' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Pembayaran atau pesanan milik pengguna lain.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Pembayaran tidak ditemukan.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationError:
+      description: Data tidak valid.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UpstreamError:
+      description: Service hilir (Pesanan) gagal atau tidak menjawab.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

@@ -1,0 +1,45 @@
+# HELP http_requests_total Jumlah permintaan HTTP.
+# TYPE http_requests_total counter
+http_requests_total{service="katalog",method="GET",route="/produk",status="200"} 1
+http_requests_total{service="katalog",method="POST",route="/produk",status="201"} 1
+http_requests_total{service="katalog",method="GET",route="/produk/:id",status="404"} 1
+http_requests_total{service="katalog",method="GET",route="/produk/:id",status="200"} 7
+http_requests_total{service="katalog",method="PUT",route="/produk/:id",status="200"} 2
+# HELP http_request_duration_seconds Durasi permintaan.
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{service="katalog",route="/produk",le="0.005"} 2
+http_request_duration_seconds_bucket{service="katalog",route="/produk",le="0.01"} 2
+http_request_duration_seconds_bucket{service="katalog",route="/produk",le="0.025"} 2
+http_request_duration_seconds_bucket{service="katalog",route="/produk",le="0.05"} 2
+http_request_duration_seconds_bucket{service="katalog",route="/produk",le="0.1"} 2
+http_request_duration_seconds_bucket{service="katalog",route="/produk",le="0.25"} 2
+http_request_duration_seconds_bucket{service="katalog",route="/produk",le="0.5"} 2
+http_request_duration_seconds_bucket{service="katalog",route="/produk",le="1"} 2
+http_request_duration_seconds_bucket{service="katalog",route="/produk",le="2.5"} 2
+http_request_duration_seconds_bucket{service="katalog",route="/produk",le="+Inf"} 2
+http_request_duration_seconds_sum{service="katalog",route="/produk"} 0.008505
+http_request_duration_seconds_count{service="katalog",route="/produk"} 2
+http_request_duration_seconds_bucket{service="katalog",route="/produk/:id",le="0.005"} 10
+http_request_duration_seconds_bucket{service="katalog",route="/produk/:id",le="0.01"} 10
+http_request_duration_seconds_bucket{service="katalog",route="/produk/:id",le="0.025"} 10
+http_request_duration_seconds_bucket{service="katalog",route="/produk/:id",le="0.05"} 10
+http_request_duration_seconds_bucket{service="katalog",route="/produk/:id",le="0.1"} 10
+http_request_duration_seconds_bucket{service="katalog",route="/produk/:id",le="0.25"} 10
+http_request_duration_seconds_bucket{service="katalog",route="/produk/:id",le="0.5"} 10
+http_request_duration_seconds_bucket{service="katalog",route="/produk/:id",le="1"} 10
+http_request_duration_seconds_bucket{service="katalog",route="/produk/:id",le="2.5"} 10
+http_request_duration_seconds_bucket{service="katalog",route="/produk/:id",le="+Inf"} 10
+http_request_duration_seconds_sum{service="katalog",route="/produk/:id"} 0.006227
+http_request_duration_seconds_count{service="katalog",route="/produk/:id"} 10
+# HELP http_requests_in_flight Permintaan yang sedang diproses.
+# TYPE http_requests_in_flight gauge
+http_requests_in_flight{service="katalog"} 0
+# HELP http_errors_total Respons berstatus 4xx/5xx.
+# TYPE http_errors_total counter
+http_errors_total{service="katalog",class="4xx"} 1
+http_errors_total{service="katalog",class="5xx"} 0
+# HELP jwt_rejections_total Token JWT yang ditolak.
+# TYPE jwt_rejections_total counter
+jwt_rejections_total{service="katalog",reason="token_missing"} 0
+jwt_rejections_total{service="katalog",reason="token_expired"} 0
+jwt_rejections_total{service="katalog",reason="token_invalid"} 0

@@ -1,0 +1,142 @@
+openapi: 3.0.3
+info:
+  title: Service Katalog Produk
+  version: 1.0.0
+  description: |
+    Mengelola data produk. Service ini publik (tanpa JWT) dan diakses klien melalui API Gateway.
+    Pemilik entitas: **Produk**.
+servers:
+  - url: http://localhost:8080
+    description: API Gateway (pintu masuk klien)
+tags:
+  - name: Produk
+paths:
+  /produk:
+    get:
+      tags: [Produk]
+      summary: Daftar produk
+      operationId: listProduk
+      parameters:
+        - name: kategori
+          in: query
+          required: false
+          description: Saring berdasarkan kategori.
+          schema: { type: string, example: aksesoris }
+      responses:
+        '200':
+          description: Daftar produk.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProdukList' }
+    post:
+      tags: [Produk]
+      summary: Tambah produk baru
+      operationId: createProduk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProdukInput' }
+            example: { nama: Headset Gaming, harga: 320000, stok: 15, kategori: audio }
+      responses:
+        '201':
+          description: Produk dibuat.
+          headers:
+            Location:
+              description: URL produk baru.
+              schema: { type: string, example: /produk/P004 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Produk' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /produk/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ProdukId'
+    get:
+      tags: [Produk]
+      summary: Detail produk
+      operationId: getProduk
+      responses:
+        '200':
+          description: Produk ditemukan.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Produk' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Produk]
+      summary: Ganti seluruh data produk
+      operationId: updateProduk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProdukInput' }
+      responses:
+        '200':
+          description: Produk diperbarui.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Produk' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Produk]
+      summary: Hapus produk
+      operationId: deleteProduk
+      responses:
+        '204':
+          description: Produk dihapus (tanpa isi respons).
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  parameters:
+    ProdukId:
+      name: id
+      in: path
+      required: true
+      description: ID produk.
+      schema: { type: string, example: P001 }
+  schemas:
+    ProdukInput:
+      type: object
+      required: [nama, harga, stok]
+      properties:
+        nama: { type: string, minLength: 1, example: Keyboard Mekanik 87 Key }
+        harga: { type: integer, minimum: 0, description: Harga satuan dalam rupiah., example: 450000 }
+        stok: { type: integer, minimum: 0, example: 25 }
+        kategori: { type: string, default: umum, example: aksesoris }
+    Produk:
+      allOf:
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, example: P001 }
+        - $ref: '#/components/schemas/ProdukInput'
+    ProdukList:
+      type: object
+      required: [data, total]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Produk' }
+        total: { type: integer, example: 3 }
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, example: not_found }
+        message: { type: string, example: Produk P999 tidak ditemukan }
+        details:
+          type: array
+          items: { type: string }
+  responses:
+    NotFound:
+      description: Produk tidak ditemukan.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationError:
+      description: Data tidak valid.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

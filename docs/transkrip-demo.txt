@@ -1,0 +1,110 @@
+$ curl -X POST http://127.0.0.1:8080/auth/login -d '{"username":"budi","password":"rahasia123"}'
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIs...",
+  "token_type": "Bearer",
+  "expires_in": 3600
+}
+HTTP 200
+
+$ curl http://127.0.0.1:8080/produk/P001
+{
+  "id": "P001",
+  "nama": "Keyboard Mekanik 87 Key",
+  "harga": 450000,
+  "stok": 25,
+  "kategori": "aksesoris"
+}
+HTTP 200
+
+$ curl -X POST http://127.0.0.1:8080/pesanan -H "Authorization: Bearer $TOKEN" -d '{"items":[{"produkId":"P001","jumlah":2},{"produkId":"P002","jumlah":1}]}'
+{
+  "id": "O0001",
+  "userId": "user-budi",
+  "items": [
+    {
+      "produkId": "P001",
+      "nama": "Keyboard Mekanik 87 Key",
+      "hargaSatuan": 450000,
+      "jumlah": 2,
+      "subtotal": 900000
+    },
+    {
+      "produkId": "P002",
+      "nama": "Mouse Nirkabel Ergonomis",
+      "hargaSatuan": 185000,
+      "jumlah": 1,
+      "subtotal": 185000
+    }
+  ],
+  "total": 1085000,
+  "status": "menunggu_pembayaran",
+  "dibuatPada": "2026-12-16T06:24:47.760Z"
+}
+HTTP 201
+
+$ curl -X POST http://127.0.0.1:8080/pembayaran -H "Authorization: Bearer $TOKEN" -d '{"pesananId":"O0001","metode":"transfer_bank"}'
+{
+  "id": "B0001",
+  "pesananId": "O0001",
+  "userId": "user-budi",
+  "metode": "transfer_bank",
+  "jumlah": 1085000,
+  "status": "menunggu",
+  "dibuatPada": "2026-12-16T06:24:47.919Z"
+}
+HTTP 201
+
+$ curl -X PUT http://127.0.0.1:8080/pembayaran/B0001/status -H "Authorization: Bearer $EXPIRED" -d '{"status":"berhasil"}'
+{
+  "error": "token_expired",
+  "message": "Token sudah kedaluwarsa (klaim exp terlewati)"
+}
+HTTP 401
+
+$ curl http://127.0.0.1:8080/pesanan/O0001   # tanpa header Authorization
+{
+  "error": "token_missing",
+  "message": "Header Authorization: Bearer <token> wajib disertakan"
+}
+HTTP 401
+
+$ curl -X PUT http://127.0.0.1:8080/pembayaran/B0001/status -H "Authorization: Bearer $TOKEN" -d '{"status":"berhasil"}'
+{
+  "id": "B0001",
+  "pesananId": "O0001",
+  "userId": "user-budi",
+  "metode": "transfer_bank",
+  "jumlah": 1085000,
+  "status": "berhasil",
+  "dibuatPada": "2026-12-16T06:24:47.919Z",
+  "diperbaruiPada": "2026-12-16T06:24:48.097Z"
+}
+HTTP 200
+
+$ curl http://127.0.0.1:8080/pesanan/O0001 -H "Authorization: Bearer $TOKEN"
+{
+  "id": "O0001",
+  "userId": "user-budi",
+  "items": [
+    {
+      "produkId": "P001",
+      "nama": "Keyboard Mekanik 87 Key",
+      "hargaSatuan": 450000,
+      "jumlah": 2,
+      "subtotal": 900000
+    },
+    {
+      "produkId": "P002",
+      "nama": "Mouse Nirkabel Ergonomis",
+      "hargaSatuan": 185000,
+      "jumlah": 1,
+      "subtotal": 185000
+    }
+  ],
+  "total": 1085000,
+  "status": "dibayar",
+  "dibuatPada": "2026-12-16T06:24:47.760Z",
+  "diperbaruiPada": "2026-12-16T06:24:48.095Z"
+}
+HTTP 200
+

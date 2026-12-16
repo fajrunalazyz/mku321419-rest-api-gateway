@@ -1,0 +1,34 @@
+Gateway: http://127.0.0.1:8080
+------------------------------------------------------------------------------------------------------------------
+SKENARIO WAJIB (8)
+1   GET /produk melalui gateway                                Katalog Produk           harapan 200  dapat 200  LULUS
+2   POST /produk dengan data valid                             Katalog Produk           harapan 201  dapat 201  LULUS
+3   GET /produk/{id} dengan id tidak ada                       Katalog Produk           harapan 404  dapat 404  LULUS
+4   POST /pesanan dengan token JWT valid                       Pesanan dan Katalog Produk harapan 201  dapat 201  LULUS
+5   GET /pesanan/{id} dengan id tidak ada                      Pesanan                  harapan 404  dapat 404  LULUS
+6   POST /pembayaran dengan token JWT valid                    Pembayaran dan Pesanan   harapan 201  dapat 201  LULUS
+7   PUT /pembayaran/{id}/status dengan token JWT kedaluwarsa   Pembayaran               harapan 401  dapat 401  LULUS
+8   GET /pesanan/{id} tanpa token JWT                          Pesanan                  harapan 401  dapat 401  LULUS
+------------------------------------------------------------------------------------------------------------------
+SKENARIO TAMBAHAN
+A1  PUT /pembayaran/{id}/status dengan token valid (alur penuh) Pembayaran, Pesanan, Katalog harapan 200  dapat 200  LULUS
+A2  Status pesanan menjadi dibayar setelah pembayaran berhasil Pesanan                  harapan 200  dapat 200  LULUS
+A3  Stok P001 berkurang 2 setelah pesanan dibayar              Katalog Produk           harapan 200  dapat 200  LULUS
+A4  Token dengan tanda tangan salah ditolak                    Pembayaran               harapan 401  dapat 401  LULUS
+A5  Token alg=none ditolak                                     Pembayaran               harapan 401  dapat 401  LULUS
+A6  Login dengan password salah                                Gateway                  harapan 401  dapat 401  LULUS
+A7  POST /pesanan dengan items kosong                          Pesanan                  harapan 400  dapat 400  LULUS
+A8  POST /pesanan melebihi stok                                Pesanan dan Katalog Produk harapan 409  dapat 409  LULUS
+A9  Rute yang tidak terdaftar di gateway                       Gateway                  harapan 404  dapat 404  LULUS
+------------------------------------------------------------------------------------------------------------------
+Pemeriksaan isi respons:
+  OK    skenario 7 kode galat = token_expired
+  OK    skenario 8 kode galat = token_missing
+  OK    tanda tangan salah kode galat = token_invalid
+  OK    status pesanan setelah dibayar = dibayar
+  OK    stok P001 setelah dibayar (sebelum 25, dikurangi 2) = 23
+------------------------------------------------------------------------------------------------------------------
+Trace POST /pesanan          : ae6636e2bb708fd29d86fe432fada66c
+Trace PUT /pembayaran/status : 02727942a57c42f2d2bfd1908fae2ba1   (gateway -> pembayaran -> pesanan -> katalog)
+Dasbor                       : http://127.0.0.1:8080/dashboard
+HASIL: 17 lulus, 0 gagal

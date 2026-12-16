@@ -1,0 +1,59 @@
+# HELP http_requests_total Jumlah permintaan HTTP.
+# TYPE http_requests_total counter
+http_requests_total{service="pesanan",method="POST",route="/pesanan",status="201"} 1
+http_requests_total{service="pesanan",method="GET",route="/pesanan/:id",status="404"} 1
+http_requests_total{service="pesanan",method="GET",route="/pesanan/:id",status="200"} 2
+http_requests_total{service="pesanan",method="GET",route="/pesanan/:id",status="401"} 1
+http_requests_total{service="pesanan",method="PUT",route="/pesanan/:id/status",status="200"} 1
+http_requests_total{service="pesanan",method="POST",route="/pesanan",status="400"} 1
+http_requests_total{service="pesanan",method="POST",route="/pesanan",status="409"} 1
+# HELP http_request_duration_seconds Durasi permintaan.
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan",le="0.005"} 2
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan",le="0.01"} 2
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan",le="0.025"} 2
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan",le="0.05"} 2
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan",le="0.1"} 3
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan",le="0.25"} 3
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan",le="0.5"} 3
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan",le="1"} 3
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan",le="2.5"} 3
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan",le="+Inf"} 3
+http_request_duration_seconds_sum{service="pesanan",route="/pesanan"} 0.070776
+http_request_duration_seconds_count{service="pesanan",route="/pesanan"} 3
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id",le="0.005"} 3
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id",le="0.01"} 3
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id",le="0.025"} 4
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id",le="0.05"} 4
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id",le="0.1"} 4
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id",le="0.25"} 4
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id",le="0.5"} 4
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id",le="1"} 4
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id",le="2.5"} 4
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id",le="+Inf"} 4
+http_request_duration_seconds_sum{service="pesanan",route="/pesanan/:id"} 0.023423
+http_request_duration_seconds_count{service="pesanan",route="/pesanan/:id"} 4
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id/status",le="0.005"} 0
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id/status",le="0.01"} 0
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id/status",le="0.025"} 1
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id/status",le="0.05"} 1
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id/status",le="0.1"} 1
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id/status",le="0.25"} 1
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id/status",le="0.5"} 1
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id/status",le="1"} 1
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id/status",le="2.5"} 1
+http_request_duration_seconds_bucket{service="pesanan",route="/pesanan/:id/status",le="+Inf"} 1
+http_request_duration_seconds_sum{service="pesanan",route="/pesanan/:id/status"} 0.014483
+http_request_duration_seconds_count{service="pesanan",route="/pesanan/:id/status"} 1
+# HELP http_requests_in_flight Permintaan yang sedang diproses.
+# TYPE http_requests_in_flight gauge
+http_requests_in_flight{service="pesanan"} 0
+# HELP http_errors_total Respons berstatus 4xx/5xx.
+# TYPE http_errors_total counter
+http_errors_total{service="pesanan",class="4xx"} 4
+http_errors_total{service="pesanan",class="5xx"} 0
+# HELP jwt_rejections_total Token JWT yang ditolak.
+# TYPE jwt_rejections_total counter
+jwt_rejections_total{service="pesanan",reason="token_missing"} 1
+jwt_rejections_total{service="pesanan",reason="token_expired"} 0
+jwt_rejections_total{service="pesanan",reason="token_invalid"} 0

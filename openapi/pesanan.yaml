@@ -1,0 +1,230 @@
+openapi: 3.0.3
+info:
+  title: Service Pesanan
+  version: 1.0.0
+  description: |
+    Mengelola pesanan pelanggan. Terproteksi JWT. Memvalidasi produk dan stok ke Service Katalog Produk.
+    Pemilik entitas: **Pesanan** dan **ItemPesanan** (snapshot nama dan harga).
+    Pelanggan hanya dapat mengakses pesanannya sendiri; peran `admin` dapat mengakses semuanya.
+servers:
+  - url: http://localhost:8080
+    description: API Gateway (pintu masuk klien)
+tags:
+  - name: Pesanan
+security:
+  - bearerAuth: []
+paths:
+  /pesanan:
+    get:
+      tags: [Pesanan]
+      summary: Daftar pesanan milik pengguna
+      operationId: listPesanan
+      responses:
+        '200':
+          description: Daftar pesanan.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PesananList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Pesanan]
+      summary: Buat pesanan baru
+      operationId: createPesanan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PesananInput' }
+            example:
+              items:
+                - { produkId: P001, jumlah: 2 }
+                - { produkId: P002, jumlah: 1 }
+      responses:
+        '201':
+          description: Pesanan dibuat dengan status menunggu_pembayaran.
+          headers:
+            Location:
+              schema: { type: string, example: /pesanan/O0001 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pesanan' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Produk tidak ada di katalog.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Stok tidak mencukupi.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502': { $ref: '#/components/responses/UpstreamError' }
+        '504': { $ref: '#/components/responses/UpstreamError' }
+  /pesanan/{id}:
+    parameters:
+      - $ref: '#/components/parameters/PesananId'
+    get:
+      tags: [Pesanan]
+      summary: Detail pesanan
+      operationId: getPesanan
+      responses:
+        '200':
+          description: Pesanan ditemukan.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pesanan' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Pesanan]
+      summary: Hapus pesanan yang belum dibayar
+      operationId: deletePesanan
+      responses:
+        '204':
+          description: Pesanan dihapus.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Pesanan sudah dibayar atau dikirim sehingga tidak dapat dihapus.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /pesanan/{id}/status:
+    parameters:
+      - $ref: '#/components/parameters/PesananId'
+    put:
+      tags: [Pesanan]
+      summary: Ubah status pesanan
+      description: |
+        Transisi yang diizinkan: `menunggu_pembayaran` → `dibayar` | `dibatalkan`; `dibayar` → `dikirim`.
+        Saat berubah menjadi `dibayar`, stok produk dikurangi di Service Katalog Produk.
+      operationId: updateStatusPesanan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/StatusPesanan' }
+      responses:
+        '200':
+          description: Status diperbarui.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pesanan' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Transisi status tidak valid atau stok tidak lagi mencukupi.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502': { $ref: '#/components/responses/UpstreamError' }
+        '504': { $ref: '#/components/responses/UpstreamError' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token HS256 dari `POST /auth/login` di gateway.
+  parameters:
+    PesananId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, example: O0001 }
+  schemas:
+    StatusPesanan:
+      type: string
+      enum: [menunggu_pembayaran, dibayar, dikirim, dibatalkan]
+    ItemInput:
+      type: object
+      required: [produkId, jumlah]
+      properties:
+        produkId: { type: string, example: P001 }
+        jumlah: { type: integer, minimum: 1, example: 2 }
+    PesananInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/ItemInput' }
+    ItemPesanan:
+      type: object
+      required: [produkId, nama, hargaSatuan, jumlah, subtotal]
+      properties:
+        produkId: { type: string, example: P001 }
+        nama: { type: string, example: Keyboard Mekanik 87 Key }
+        hargaSatuan: { type: integer, example: 450000 }
+        jumlah: { type: integer, example: 2 }
+        subtotal: { type: integer, example: 900000 }
+    Pesanan:
+      type: object
+      required: [id, userId, items, total, status, dibuatPada]
+      properties:
+        id: { type: string, example: O0001 }
+        userId: { type: string, example: user-budi }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ItemPesanan' }
+        total: { type: integer, example: 1085000 }
+        status: { $ref: '#/components/schemas/StatusPesanan' }
+        dibuatPada: { type: string, format: date-time }
+        diperbaruiPada: { type: string, format: date-time }
+    PesananList:
+      type: object
+      required: [data, total]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Pesanan' }
+        total: { type: integer }
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, example: token_missing }
+        message: { type: string }
+        details:
+          type: array
+          items: { type: string }
+  responses:
+    Unauthorized:
+      description: Token tidak ada, tidak valid, atau kedaluwarsa. Kode galat `token_missing`, `token_invalid`, atau `token_expired`.
+      headers:
+        WWW-Authenticate:
+          schema: { type: string, example: 'Bearer error="token_expired"' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Pesanan milik pengguna lain.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Pesanan tidak ditemukan.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationError:
+      description: Data tidak valid.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UpstreamError:
+      description: Service hilir (Katalog Produk) gagal atau tidak menjawab.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
